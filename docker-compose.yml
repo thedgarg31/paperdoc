@@ -1,0 +1,37 @@
+services:
+  mongodb:
+    image: mongo:7
+    ports:
+      - "27017:27017"
+    volumes:
+      - paperdoc_mongo:/data/db
+
+  ml-service:
+    build:
+      context: ./ml-service
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data
+      - ./artifacts:/app/artifacts
+    environment:
+      PAPERDOC_DATA_DIR: /app/data
+      PAPERDOC_ARTIFACTS_DIR: /app/artifacts
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "3001:3001"
+    depends_on:
+      - mongodb
+      - ml-service
+    env_file:
+      - .env
+    volumes:
+      - ./artifacts:/app/artifacts
+
+volumes:
+  paperdoc_mongo:
