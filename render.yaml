@@ -1,0 +1,52 @@
+services:
+  # ─── ML Service (Python / FastAPI) ─────────────────────────────────────────
+  - type: web
+    name: paperdoc-ml
+    runtime: python
+    rootDir: ml-service
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    plan: free
+    envVars:
+      - key: PAPERDOC_DATA_DIR
+        value: /opt/render/project/src/data
+      - key: PAPERDOC_ARTIFACTS_DIR
+        value: /opt/render/project/src/artifacts
+      - key: PYTHON_VERSION
+        value: 3.11.0
+
+  # ─── Backend API (Node / Express) ──────────────────────────────────────────
+  - type: web
+    name: paperdoc-api
+    runtime: node
+    rootDir: backend
+    buildCommand: npm install && npm run build
+    startCommand: node dist/server.js
+    plan: free
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "10000"
+      - key: MONGODB_URI
+        sync: false          # set manually in Render dashboard
+      - key: ML_SERVICE_URL
+        sync: false          # set manually after ml service deploys
+      - key: CORS_ORIGIN
+        sync: false          # set manually after frontend deploys
+
+  # ─── Frontend (React static site) ──────────────────────────────────────────
+  - type: web
+    name: paperdoc
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    plan: free
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_BASE_URL
+        sync: false          # set manually after API deploys
