@@ -1,8 +1,11 @@
 # Deploy PaperDoc to Render — Step by Step
 
-This deploys 3 services + a MongoDB database to Render's free tier, giving you permanent public URLs.
+This deploys 3 services to Render's free tier (MongoDB Atlas optional).
 
-**Estimated time: 15 minutes**
+**Current live app:** https://paperdoc-mh.onrender.com — see [`LIVE.md`](LIVE.md)  
+**Estimated time:** 15 minutes for a fresh account
+
+> Always use service names `paperdoc-mh*` — bare `paperdoc.onrender.com` is already taken by an unrelated demo.
 
 ---
 

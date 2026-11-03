@@ -1,5 +1,29 @@
 # Troubleshooting
 
+## Live / Render issues
+
+### Opened the wrong site (`paperdoc.onrender.com`)
+
+That URL is **not** PaperDoc. Use **https://paperdoc-mh.onrender.com**.
+
+### Browser shows `Cannot GET /`
+
+You opened the **API** host root. Use the frontend URL, or call `/api/v1/health`. The API root should return JSON status after recent deploys.
+
+### Fuzzy Engine: “Could not load default rulebook. Start the backend.”
+
+1. Confirm https://paperdoc-mh-api.onrender.com/api/v1/health  
+2. Confirm https://paperdoc-mh-ml.onrender.com/health  
+3. Wait 30–60s on Render free tier cold start, then hard-refresh  
+4. Locally: ensure both `npm run dev -w backend` and uvicorn on :8000 are running  
+5. Frontend must be built with the correct `VITE_API_BASE_URL`
+
+### Dashboard shows API Offline while Fuzzy works
+
+`/health/ready` used to require Mongo. It now treats **ML ok** as ready. Redeploy API/frontend if you still see Offline.
+
+---
+
 ## Common issues
 
 ### "Dataset not found"

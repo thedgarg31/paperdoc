@@ -1,6 +1,9 @@
 # Deployment
 
-This document describes local development setup and optional Docker-based deployment.
+Local development, Docker, and Render cloud deployment for PaperDoc.
+
+**Production app:** https://paperdoc-mh.onrender.com  
+**Service map:** [`../LIVE.md`](../LIVE.md) · **Render steps:** [`../RENDER_DEPLOY.md`](../RENDER_DEPLOY.md) · **AI prompts:** [`../AGENT_SETUP_PROMPT.md`](../AGENT_SETUP_PROMPT.md)
 
 ---
 
@@ -10,14 +13,14 @@ This document describes local development setup and optional Docker-based deploy
 
 - Node.js 20+
 - Python 3.11+
-- MongoDB 7 (local instance or Docker)
+- MongoDB 7 (local instance or Docker) — optional for Fuzzy Engine only
 - Git
 
 ### Steps
 
 ```bash
 # 1. Clone
-git clone https://github.com/<account>/paperdoc.git
+git clone https://github.com/thedgarg31/paperdoc.git
 cd paperdoc
 
 # 2. Configure environment
@@ -57,12 +60,34 @@ npm run dev -w frontend
 ## Docker Compose
 
 ```bash
-docker-compose up
+docker compose up -d --build
 ```
 
-This starts MongoDB, the ML service, and the Express backend. The frontend must be started separately with `npm run dev -w frontend` or accessed via a built static file serve.
+Starts MongoDB, ML service, Express API, and the frontend (nginx on port 5173).
+
+Open http://localhost:5173 — Fuzzy Engine should load without extra setup.
 
 See `docker-compose.yml` for service configuration.
+
+---
+
+## Render (production)
+
+| Service | URL |
+|---------|-----|
+| Frontend | https://paperdoc-mh.onrender.com |
+| API | https://paperdoc-mh-api.onrender.com |
+| ML | https://paperdoc-mh-ml.onrender.com |
+
+Do **not** deploy as bare name `paperdoc` — that Render subdomain is taken by an unrelated demo.
+
+1. Follow `RENDER_DEPLOY.md` or apply `render.yaml` as a Blueprint.
+2. Set frontend `VITE_API_BASE_URL` to the API `/api/v1` URL at **build** time.
+3. Set API `ML_SERVICE_URL` and `CORS_ORIGIN` to the live frontend origin(s).
+4. API build command: `npm install --include=dev && npm run build`
+5. Static site rewrite: `/*` → `/index.html`
+
+MongoDB Atlas is optional. Without it, fuzzy/teacher/evolution still work via the ML service; experiment history endpoints will not persist.
 
 ---
 

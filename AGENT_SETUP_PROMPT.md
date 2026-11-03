@@ -1,78 +1,133 @@
-# PaperDoc — One-Prompt Live Server Setup
+# PaperDoc — AI agent setup prompts
 
-Copy the prompt below into any AI agent (Cursor, Kiro, GitHub Copilot, Claude, etc.) after cloning the repo. It will start the entire project on a live server with zero manual steps.
+Copy **one** of the prompts below into Cursor / Claude / Copilot / etc. after cloning this repo. The agent should run commands, not only describe them.
 
----
-
-## The prompt
-
-```
-I have cloned the PaperDoc repository. Please do the following to run it on a live server:
-
-1. Check if Docker Desktop is running. If not, start it and wait for it to be ready.
-2. From the repo root, run: docker-compose up -d --build
-3. Wait for all 4 containers to be healthy (mongodb, ml-service, backend, frontend).
-4. Verify the services by hitting these URLs:
-   - http://localhost:8000/health  (ML service)
-   - http://localhost:3001/api/v1/health  (Backend API)
-   - http://localhost:5173  (Frontend)
-5. Report the live URLs once everything is up.
-
-The app will be live at http://localhost:5173
-```
-
----
-
-## What gets started
-
-| Container | Port | Purpose |
-|-----------|------|---------|
-| MongoDB | 27017 | Experiment persistence |
-| ML service (FastAPI) | 8000 | NumPy teacher, fuzzy engine, NSGA-II, PDF |
-| Backend (Express) | 3001 | REST API, Zod validation, Swagger |
-| Frontend (React/nginx) | 5173 | Research dashboard |
-
----
-
-## Manual quick-start (if Docker is already running)
+Clone URL:
 
 ```bash
-# From repo root — one command
-docker-compose up -d --build
+git clone https://github.com/thedgarg31/paperdoc.git
+cd paperdoc
+```
 
-# Then open
-http://localhost:5173
+Live production app (already deployed): **https://paperdoc-mh.onrender.com**  
+Details: `LIVE.md`
+
+---
+
+## Prompt A — Local live stack with Docker (recommended)
+
+```
+You are setting up PaperDoc from this cloned repository.
+
+Goal: run a fully working local live stack and open the research dashboard.
+
+Do this yourself with shell commands:
+
+1. Confirm Docker Desktop / Docker daemon is running. If not, tell me to start it, then wait until `docker info` works.
+2. From the repo root, copy env if missing: `cp .env.example .env` (or PowerShell Copy-Item).
+3. Run: `docker compose up -d --build`
+4. Wait until these succeed (retry for up to 2 minutes):
+   - http://localhost:8000/health
+   - http://localhost:3001/api/v1/health
+   - http://localhost:3001/api/v1/fuzzy/default-rulebook
+   - http://localhost:5173
+5. Report the live URL: http://localhost:5173
+6. If a port conflicts, adjust docker-compose.yml ports and retry.
+7. Do not invent missing CSV files — synthetic fixture in data/fixtures/ is enough.
+
+Stop with: docker compose down
 ```
 
 ---
 
-## Stop everything
+## Prompt B — Local without Docker (Node + Python + Mongo)
 
-```bash
-docker-compose down
+```
+You are setting up PaperDoc without Docker from this cloned repository.
+
+1. Copy `.env.example` to `.env`.
+2. Ensure MongoDB is reachable at mongodb://localhost:27017/paperdoc (start a local Mongo or `docker run -d -p 27017:27017 --name paperdoc-mongo mongo:7`). Mongo is optional for Fuzzy Engine; required for experiment persistence.
+3. `npm install` at repo root.
+4. Create Python venv in ml-service, install requirements.txt.
+5. Start three processes:
+   - ml-service: `uvicorn app.main:app --reload --host 0.0.0.0 --port 8000`
+   - backend: `npm run dev -w backend`
+   - frontend: `npm run dev -w frontend`
+6. Verify:
+   - http://localhost:8000/health
+   - http://localhost:3001/api/v1/health
+   - http://localhost:3001/api/v1/fuzzy/default-rulebook
+   - http://localhost:5173
+7. Open Fuzzy Engine at http://localhost:5173/fuzzy and confirm the default rulebook loads.
+
+If Fuzzy says "Start the backend", the API or ML service is down — fix that first.
 ```
 
 ---
 
-## Prerequisites
+## Prompt C — Deploy / repair Render live deployment
 
-- Docker Desktop installed and running
-- Git (to clone the repo)
-- That's it — no Node.js, Python, or MongoDB install needed
+```
+You are repairing or redeploying PaperDoc on Render for repo https://github.com/thedgarg31/paperdoc.
+
+Read LIVE.md and RENDER_DEPLOY.md first.
+
+Rules:
+- Never use https://paperdoc.onrender.com — that subdomain is an unrelated PDF demo with dead # links.
+- Use unique names: paperdoc-mh (frontend), paperdoc-mh-api (API), paperdoc-mh-ml (ML).
+- Frontend must be built with VITE_API_BASE_URL=https://paperdoc-mh-api.onrender.com/api/v1
+- Static site needs SPA rewrite: /* → /index.html
+- API build must install TypeScript types: `npm install --include=dev && npm run build`
+- API can start without Mongo; /api/v1/health/ready is ready when ML is ok.
+- API root `/` must return JSON status (not Express "Cannot GET /").
+- CORS_ORIGIN must include https://paperdoc-mh.onrender.com
+
+Tasks:
+1. Ensure ML + API + static frontend services exist and are live.
+2. Verify fuzzy: GET https://paperdoc-mh-api.onrender.com/api/v1/fuzzy/default-rulebook
+3. Verify app: https://paperdoc-mh.onrender.com/fuzzy loads a rulebook.
+4. Push any code/docs fixes to GitHub main.
+5. Report the three live URLs.
+```
 
 ---
 
-## Troubleshooting
+## Prompt D — Verify production after clone (no redeploy)
 
-| Problem | Fix |
-|---------|-----|
-| Port 5173 in use | Change `5173:80` to `3000:80` in docker-compose.yml |
-| Port 3001 in use | Change `3001:3001` to `3002:3001` and update CORS_ORIGIN |
-| Docker daemon not running | Start Docker Desktop and wait ~30 seconds |
-| Container exits immediately | Run `docker-compose logs backend` or `docker-compose logs ml-service` |
+```
+Do not redeploy. Only verify the existing PaperDoc production deployment documented in LIVE.md.
+
+Check:
+1. https://paperdoc-mh.onrender.com returns the React app
+2. https://paperdoc-mh-api.onrender.com/ returns JSON status (not Cannot GET /)
+3. https://paperdoc-mh-api.onrender.com/api/v1/health/ready has ready=true and ml=ok
+4. https://paperdoc-mh-api.onrender.com/api/v1/fuzzy/default-rulebook returns membershipFunctions
+5. Warn if https://paperdoc.onrender.com is opened — wrong site
+
+Print a short pass/fail table.
+```
 
 ---
 
-## Dataset note
+## What “working” means
 
-The synthetic fixture (`data/fixtures/synthetic_maternal.csv`) is included — the app works immediately without any additional data. For real experimental results, download the [Maternal Health Risk Dataset](https://archive.ics.uci.edu/dataset/863/maternal+health+risk) and place it at `data/Maternal Health Risk Data Set.csv`, then restart with `docker-compose restart ml-service`.
+| Check | Expected |
+|-------|----------|
+| Frontend home | Dashboard with sidebar navigation |
+| `/fuzzy` | Default rulebook charts load (not “Start the backend”) |
+| API `/` | JSON with `status: ok` and frontend link |
+| API ready | `ready: true`, `ml: ok` |
+| Cold start | First hit after sleep may take ~30–60s on Render free tier |
+
+---
+
+## Related files
+
+| File | Purpose |
+|------|---------|
+| `LIVE.md` | Current production URLs and env |
+| `RENDER_DEPLOY.md` | Manual Render dashboard steps |
+| `render.yaml` | Blueprint (IaC) |
+| `docs/DEPLOYMENT.md` | Local + Docker + cloud overview |
+| `docs/TROUBLESHOOTING.md` | Common failures |
+| `.env.example` | Local env template |
