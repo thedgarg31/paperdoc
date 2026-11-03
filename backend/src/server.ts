@@ -4,7 +4,12 @@ import { env } from "./config/env.js";
 
 async function main() {
   try {
-    await mongoose.connect(env.mongoUri, { serverSelectionTimeoutMS: 8_000 });
+    await Promise.race([
+      mongoose.connect(env.mongoUri),
+      new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error("MongoDB connection timeout")), 8_000)
+      ),
+    ]);
     console.log("MongoDB connected");
   } catch (err) {
     // Fuzzy/ML proxy routes still work without Mongo; persistence endpoints will fail.
