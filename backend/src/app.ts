@@ -40,9 +40,23 @@ export function createApp() {
   api.use("/experiments", experimentsRouter);
   api.get("/docs", (_req, res) => res.json(openApiSpec));
 
+  app.get("/", (_req, res) => {
+    res.json({
+      service: "paperdoc-api",
+      status: "ok",
+      message: "PaperDoc API is running. Use the frontend app, not this root URL.",
+      frontend: "https://paperdoc-mh.onrender.com",
+      health: "/api/v1/health",
+      ready: "/api/v1/health/ready",
+      docs: "/api/v1/docs/ui",
+      fuzzyRulebook: "/api/v1/fuzzy/default-rulebook",
+    });
+  });
+
   app.use("/api/v1", api);
   app.use("/api/v1/docs/ui", swaggerUi.serve, swaggerUi.setup(openApiSpec));
 
   app.use(errorHandler);
   return app;
 }
+

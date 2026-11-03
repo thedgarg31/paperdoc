@@ -16,6 +16,8 @@ healthRouter.get("/ready", async (_req, res) => {
   } catch {
     ml = "down";
   }
-  const ready = mongo === "connected";
+  // ML is required for fuzzy/teacher/evolution; Mongo is optional persistence.
+  const ready = ml === "ok";
   return ok(res, { mongo, ml, ready }, ready ? 200 : 503);
 });
+

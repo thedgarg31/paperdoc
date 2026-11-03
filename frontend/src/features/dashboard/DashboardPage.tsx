@@ -43,9 +43,15 @@ export default function DashboardPage() {
   useEffect(() => {
     const base = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:3001/api/v1";
     fetch(`${base}/health/ready`)
-      .then(r => r.json())
-      .then(j => { setApiOk(j.data?.ready ?? false); setMlOk(j.data?.ml === "ok"); })
+      .then(async (r) => {
+        const j = await r.json().catch(() => ({}));
+        const mlOk = j?.data?.ml === "ok";
+        // Treat API as online when the health payload is reachable; Mongo is optional.
+        setApiOk(Boolean(j?.data?.ready) || mlOk || r.ok);
+        setMlOk(mlOk);
+      })
       .catch(() => { setApiOk(false); setMlOk(false); });
+
     api.experiments().then(e => setSummary(e as never)).catch(() => {});
   }, []);
 
