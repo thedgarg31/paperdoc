@@ -1,4 +1,9 @@
-import { Routes, Route, NavLink } from "react-router-dom";
+import { Routes, Route, NavLink, useLocation } from "react-router-dom";
+import {
+  LayoutDashboard, Database, BrainCircuit, Layers, GitBranch,
+  AlertTriangle, Shield, FileText, FlaskConical, Info,
+  Activity, ChevronRight
+} from "lucide-react";
 import DashboardPage from "../features/dashboard/DashboardPage";
 import DatasetPage from "../features/dataset/DatasetPage";
 import TeacherPage from "../features/teacher/TeacherPage";
@@ -11,55 +16,123 @@ import ExperimentsPage from "../features/experiments/ExperimentsPage";
 import AboutPage from "../features/about/AboutPage";
 
 const nav = [
-  ["", "Dashboard"],
-  ["dataset", "Dataset"],
-  ["teacher", "Teacher"],
-  ["fuzzy", "Fuzzy"],
-  ["evolution", "Evolution"],
-  ["disagreements", "Disagreements"],
-  ["robustness", "Robustness"],
-  ["card", "Printable Card"],
-  ["experiments", "Experiments"],
-  ["about", "About"],
+  { path: "/",             label: "Dashboard",        icon: LayoutDashboard, group: "Overview" },
+  { path: "/dataset",      label: "Dataset",          icon: Database,        group: "Workflow" },
+  { path: "/teacher",      label: "Teacher Model",    icon: BrainCircuit,    group: "Workflow" },
+  { path: "/fuzzy",        label: "Fuzzy Engine",     icon: Layers,          group: "Workflow" },
+  { path: "/evolution",    label: "Evolution Lab",    icon: GitBranch,       group: "Workflow" },
+  { path: "/disagreements",label: "Disagreements",   icon: AlertTriangle,   group: "Analysis" },
+  { path: "/robustness",   label: "Robustness",       icon: Shield,          group: "Analysis" },
+  { path: "/card",         label: "Printable Card",   icon: FileText,        group: "Export" },
+  { path: "/experiments",  label: "Experiments",      icon: FlaskConical,    group: "History" },
+  { path: "/about",        label: "About",            icon: Info,            group: "Info" },
 ] as const;
 
+const groups = ["Overview", "Workflow", "Analysis", "Export", "History", "Info"] as const;
+
 export default function App() {
+  const location = useLocation();
+
   return (
-    <div className="min-h-screen flex">
-      <aside className="w-64 bg-navy text-slate-100 p-4 shrink-0">
-        <h1 className="text-lg font-semibold tracking-tight">PaperDoc</h1>
-        <p className="text-xs text-slate-300 mt-1 mb-6">Referral decision support (research)</p>
-        <nav className="space-y-1">
-          {nav.map(([path, label]) => (
-            <NavLink
-              key={path}
-              to={path ? `/${path}` : "/"}
-              end={path === ""}
-              className={({ isActive }) =>
-                `block rounded px-3 py-2 text-sm ${isActive ? "bg-accent text-white" : "hover:bg-navy-light"}`
-              }
-            >
-              {label}
-            </NavLink>
-          ))}
+    <div className="min-h-screen flex bg-surface">
+      {/* Sidebar */}
+      <aside className="w-64 bg-navy flex flex-col shrink-0 fixed h-full z-20">
+        {/* Logo */}
+        <div className="px-5 pt-6 pb-5 border-b border-white/10">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 bg-accent rounded-lg flex items-center justify-center shadow-glow">
+              <Activity size={16} className="text-white" strokeWidth={2.5} />
+            </div>
+            <div>
+              <h1 className="text-white font-semibold text-base tracking-tight leading-none">PaperDoc</h1>
+              <p className="text-slate-400 text-[10px] mt-0.5">Maternal Health AI</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Nav */}
+        <nav className="flex-1 px-3 py-4 space-y-5 overflow-y-auto">
+          {groups.map((group) => {
+            const items = nav.filter((n) => n.group === group);
+            if (!items.length) return null;
+            return (
+              <div key={group}>
+                <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-widest px-3 mb-1.5">
+                  {group}
+                </p>
+                <div className="space-y-0.5">
+                  {items.map(({ path, label, icon: Icon }) => (
+                    <NavLink
+                      key={path}
+                      to={path}
+                      end={path === "/"}
+                      className={({ isActive }) =>
+                        `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 group ${
+                          isActive
+                            ? "bg-accent/20 text-accent-light nav-active-glow"
+                            : "text-slate-400 hover:text-slate-200 hover:bg-white/5"
+                        }`
+                      }
+                    >
+                      {({ isActive }) => (
+                        <>
+                          <Icon size={16} className={isActive ? "text-accent-light" : "text-slate-500 group-hover:text-slate-300"} strokeWidth={isActive ? 2.5 : 2} />
+                          <span className="flex-1">{label}</span>
+                          {isActive && <ChevronRight size={12} className="text-accent-light opacity-70" />}
+                        </>
+                      )}
+                    </NavLink>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
         </nav>
-        <p className="text-[10px] text-slate-400 mt-8 leading-snug">
-          Not for diagnosis. Seek qualified health workers for clinical decisions.
-        </p>
+
+        {/* Footer disclaimer */}
+        <div className="px-4 py-4 border-t border-white/10">
+          <div className="bg-white/5 rounded-lg p-3">
+            <p className="text-[10px] text-slate-400 leading-relaxed">
+              ⚕️ Decision support only.<br />Not for diagnosis. Research prototype.
+            </p>
+          </div>
+        </div>
       </aside>
-      <main className="flex-1 p-6 md:p-8 overflow-auto">
-        <Routes>
-          <Route path="/" element={<DashboardPage />} />
-          <Route path="/dataset" element={<DatasetPage />} />
-          <Route path="/teacher" element={<TeacherPage />} />
-          <Route path="/fuzzy" element={<FuzzyPage />} />
-          <Route path="/evolution" element={<EvolutionPage />} />
-          <Route path="/disagreements" element={<DisagreementsPage />} />
-          <Route path="/robustness" element={<RobustnessPage />} />
-          <Route path="/card" element={<PrintableCardPage />} />
-          <Route path="/experiments" element={<ExperimentsPage />} />
-          <Route path="/about" element={<AboutPage />} />
-        </Routes>
+
+      {/* Main content */}
+      <main className="flex-1 ml-64 min-h-screen">
+        {/* Top bar */}
+        <header className="bg-white border-b border-slate-100 sticky top-0 z-10 px-8 py-3 flex items-center justify-between">
+          <div className="flex items-center gap-2 text-sm text-slate-500">
+            <span className="text-slate-400">PaperDoc</span>
+            <ChevronRight size={14} className="text-slate-300" />
+            <span className="text-navy font-medium capitalize">
+              {location.pathname === "/" ? "Dashboard" : location.pathname.replace("/", "").replace("-", " ")}
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="flex items-center gap-1.5 text-xs text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full font-medium">
+              <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse-soft" />
+              Live
+            </span>
+          </div>
+        </header>
+
+        {/* Page */}
+        <div className="p-8 page-enter">
+          <Routes>
+            <Route path="/" element={<DashboardPage />} />
+            <Route path="/dataset" element={<DatasetPage />} />
+            <Route path="/teacher" element={<TeacherPage />} />
+            <Route path="/fuzzy" element={<FuzzyPage />} />
+            <Route path="/evolution" element={<EvolutionPage />} />
+            <Route path="/disagreements" element={<DisagreementsPage />} />
+            <Route path="/robustness" element={<RobustnessPage />} />
+            <Route path="/card" element={<PrintableCardPage />} />
+            <Route path="/experiments" element={<ExperimentsPage />} />
+            <Route path="/about" element={<AboutPage />} />
+          </Routes>
+        </div>
       </main>
     </div>
   );

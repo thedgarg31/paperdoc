@@ -1,11 +1,77 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-body {
-  @apply text-slate-800 antialiased;
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-surface text-slate-800 antialiased font-sans;
+    font-family: 'Inter', system-ui, sans-serif;
+  }
+  :focus-visible {
+    @apply outline-none ring-2 ring-accent ring-offset-2;
+  }
 }
 
-:focus-visible {
-  @apply outline-2 outline-offset-2 outline-accent;
+@layer components {
+  .btn-primary {
+    @apply inline-flex items-center gap-2 bg-accent text-white px-4 py-2 rounded-lg text-sm font-medium
+           hover:bg-accent-dark active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed
+           transition-all duration-150 shadow-sm;
+  }
+  .btn-secondary {
+    @apply inline-flex items-center gap-2 bg-white text-slate-700 border border-slate-200 px-4 py-2
+           rounded-lg text-sm font-medium hover:bg-slate-50 hover:border-slate-300 active:scale-95
+           disabled:opacity-40 disabled:cursor-not-allowed transition-all duration-150 shadow-sm;
+  }
+  .btn-navy {
+    @apply inline-flex items-center gap-2 bg-navy text-white px-4 py-2 rounded-lg text-sm font-medium
+           hover:bg-navy-light active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed
+           transition-all duration-150 shadow-sm;
+  }
+  .input-field {
+    @apply w-full border border-slate-200 rounded-lg px-3 py-2 text-sm bg-white
+           focus:outline-none focus:ring-2 focus:ring-accent/30 focus:border-accent
+           placeholder:text-slate-400 transition-colors;
+  }
+  .badge-high {
+    @apply inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-red-100 text-red-700;
+  }
+  .badge-mid {
+    @apply inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-700;
+  }
+  .badge-low {
+    @apply inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-700;
+  }
+  .stat-card {
+    @apply bg-white border border-slate-100 rounded-xl p-5 shadow-sm hover:shadow-md transition-shadow;
+  }
+  .section-title {
+    @apply text-xl font-semibold text-navy tracking-tight;
+  }
+  .page-header {
+    @apply mb-6 pb-4 border-b border-slate-100;
+  }
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { @apply bg-transparent; }
+::-webkit-scrollbar-thumb { @apply bg-slate-300 rounded-full; }
+::-webkit-scrollbar-thumb:hover { @apply bg-slate-400; }
+
+/* Smooth page transitions */
+.page-enter { animation: fadeSlideIn 0.2s ease-out; }
+@keyframes fadeSlideIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Glow effect for active nav */
+.nav-active-glow {
+  box-shadow: inset 3px 0 0 #0d9488;
 }

@@ -1,36 +1,31 @@
 import { useState } from "react";
 import { Card } from "../../components/Card";
 import { EmptyState } from "../../components/EmptyState";
-import { AlertTriangle, CheckCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Search } from "lucide-react";
 
 const BASE = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:3001/api/v1";
 
 interface Disagreement {
-  index: number;
-  split: string;
+  index: number; split: string;
   features: Record<string, number>;
-  teacherPrediction: string;
-  studentPrediction: string;
+  teacherPrediction: string; studentPrediction: string;
   teacherProbabilities?: Record<string, number>;
   firedRules: Array<{ id: string; activation: number; consequent: string }>;
-  highRiskDisagreement: boolean;
-  teacherHighMissedByStudent: boolean;
+  highRiskDisagreement: boolean; teacherHighMissedByStudent: boolean;
 }
 
-const FEAT_LABELS: Record<string, string> = {
-  Age: "Age (yr)",
-  SystolicBP: "SBP (mmHg)",
-  DiastolicBP: "DBP (mmHg)",
-  BS: "BS (mmol/L)",
-  BodyTemp: "Temp (°F)",
-  HeartRate: "HR (bpm)",
-};
+const FEAT = { Age: "Age (yr)", SystolicBP: "SBP (mmHg)", DiastolicBP: "DBP (mmHg)", BS: "BS (mmol/L)", BodyTemp: "Temp (°F)", HeartRate: "HR (bpm)" };
+
+function RiskBadge({ label }: { label: string }) {
+  const cls = label === "high risk" ? "badge-high" : label === "mid risk" ? "badge-mid" : "badge-low";
+  return <span className={cls}>{label}</span>;
+}
 
 export default function DisagreementsPage() {
   const [rows, setRows] = useState<Disagreement[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [filter, setFilter] = useState<"all" | "high-risk-only">("all");
+  const [filter, setFilter] = useState<"all" | "high">("all");
   const [expanded, setExpanded] = useState<number | null>(null);
 
   async function analyze() {
@@ -39,185 +34,142 @@ export default function DisagreementsPage() {
     const teacherArtifact = localStorage.getItem("paperdoc_teacher_artifact");
     const rulebook = localStorage.getItem("paperdoc_rulebook");
     if (!splitDir || !teacherArtifact || !rulebook) {
-      setError(
-        "Complete these steps first: 1) Prepare dataset splits, 2) Train teacher, 3) Load or select a rulebook (Fuzzy or Evolution page)."
-      );
+      setError("Complete these steps first: 1) Prepare dataset splits, 2) Train teacher, 3) Select a rulebook.");
       return;
     }
     setLoading(true);
     try {
       const res = await fetch(`${BASE}/analysis/disagreements`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          splitDir,
-          teacherArtifact,
-          rulebook: JSON.parse(rulebook),
-        }),
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ splitDir, teacherArtifact, rulebook: JSON.parse(rulebook) }),
       });
       const json = await res.json();
       if (!json.success) throw new Error(json.error?.message ?? "Failed");
       setRows(json.data.disagreements ?? []);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Analysis failed");
-    } finally {
-      setLoading(false);
-    }
+    } catch (e) { setError(e instanceof Error ? e.message : "Analysis failed"); }
+    finally { setLoading(false); }
   }
 
-  const displayed = filter === "high-risk-only" ? rows.filter((r) => r.highRiskDisagreement) : rows;
-  const highRiskMisses = rows.filter((r) => r.teacherHighMissedByStudent).length;
+  const displayed = filter === "high" ? rows.filter(r => r.highRiskDisagreement) : rows;
+  const missed = rows.filter(r => r.teacherHighMissedByStudent).length;
 
   return (
-    <div className="space-y-5 max-w-5xl">
-      <header>
-        <h1 className="text-2xl font-semibold text-navy">Disagreement Analysis</h1>
-        <p className="text-sm text-slate-600 mt-1">
-          Cases where the teacher and fuzzy student predict different risk levels. High-risk
-          disagreements — especially teacher=high, student=lower — are the most safety-critical.
-        </p>
-      </header>
+    <div className="space-y-6 max-w-5xl page-enter">
+      <div className="page-header">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 bg-red-50 rounded-xl flex items-center justify-center">
+            <AlertTriangle size={20} className="text-red-500" />
+          </div>
+          <div>
+            <h1 className="section-title">Disagreement Analysis</h1>
+            <p className="text-sm text-slate-500 mt-0.5">Cases where teacher and fuzzy student predict different risk levels</p>
+          </div>
+        </div>
+      </div>
 
-      <div className="flex gap-2 flex-wrap items-center">
-        <button
-          type="button"
-          onClick={analyze}
-          disabled={loading}
-          className="bg-accent text-white px-4 py-2 rounded text-sm font-medium disabled:opacity-50 hover:bg-teal-700 transition-colors"
-        >
-          {loading ? "Analyzing…" : "Find disagreements"}
+      <div className="flex items-center gap-3 flex-wrap">
+        <button onClick={analyze} disabled={loading} className="btn-primary">
+          {loading ? <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <Search size={14} />}
+          Find Disagreements
         </button>
         {rows.length > 0 && (
-          <div className="flex gap-1 ml-auto">
-            <button
-              type="button"
-              onClick={() => setFilter("all")}
-              className={`px-3 py-1 rounded text-sm border ${filter === "all" ? "bg-navy text-white border-navy" : "border-slate-300"}`}
-            >
-              All ({rows.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setFilter("high-risk-only")}
-              className={`px-3 py-1 rounded text-sm border ${filter === "high-risk-only" ? "bg-red-600 text-white border-red-600" : "border-slate-300"}`}
-            >
-              High-risk ({rows.filter((r) => r.highRiskDisagreement).length})
-            </button>
+          <div className="flex gap-1.5 ml-auto">
+            {(["all", "high"] as const).map(f => (
+              <button key={f} onClick={() => setFilter(f)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${filter === f ? (f === "high" ? "bg-red-600 text-white" : "bg-navy text-white") : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-50"}`}>
+                {f === "all" ? `All (${rows.length})` : `High-risk (${rows.filter(r => r.highRiskDisagreement).length})`}
+              </button>
+            ))}
           </div>
         )}
       </div>
 
-      {error ? <p className="text-red-600 text-sm bg-red-50 rounded p-3">{error}</p> : null}
+      {error && <div className="p-3 bg-red-50 border border-red-100 rounded-xl text-sm text-red-700">{error}</div>}
 
       {rows.length > 0 && (
         <div className="grid grid-cols-3 gap-4">
-          <Card>
-            <p className="text-xs text-slate-500">Total disagreements</p>
-            <p className="text-2xl font-semibold text-navy mt-1">{rows.length}</p>
-          </Card>
-          <Card>
-            <p className="text-xs text-slate-500">High-risk disagreements</p>
-            <p className="text-2xl font-semibold text-navy mt-1">{rows.filter((r) => r.highRiskDisagreement).length}</p>
-          </Card>
-          <Card>
-            <p className="text-xs text-slate-500">Teacher=high missed by student</p>
-            <p className={`text-2xl font-semibold mt-1 ${highRiskMisses > 0 ? "text-red-600" : "text-navy"}`}>{highRiskMisses}</p>
-            {highRiskMisses > 0 && (
-              <p className="text-xs text-red-500 mt-0.5">Safety-critical</p>
-            )}
-          </Card>
+          {[
+            { label: "Total Disagreements", value: rows.length, color: "text-navy", bg: "" },
+            { label: "High-risk Involved", value: rows.filter(r => r.highRiskDisagreement).length, color: "text-amber-700", bg: "border-amber-100 bg-amber-50" },
+            { label: "Teacher=High Missed", value: missed, color: missed > 0 ? "text-red-600" : "text-emerald-700", bg: missed > 0 ? "border-red-100 bg-red-50" : "border-emerald-100 bg-emerald-50" },
+          ].map(({ label, value, color, bg }) => (
+            <div key={label} className={`stat-card ${bg}`}>
+              <p className="text-xs text-slate-500">{label}</p>
+              <p className={`text-3xl font-bold mt-1 ${color}`}>{value}</p>
+              {label === "Teacher=High Missed" && value > 0 && <p className="text-xs text-red-500 mt-1 font-medium">⚠ Safety-critical</p>}
+            </div>
+          ))}
         </div>
       )}
 
-      {rows.length === 0 && !loading && !error ? (
-        <EmptyState message="Run disagreement analysis to compare teacher and fuzzy student predictions case-by-case." />
-      ) : null}
+      {rows.length === 0 && !loading && !error && (
+        <EmptyState message="Run disagreement analysis to compare predictions" description="Requires splits, trained teacher, and a selected rulebook" />
+      )}
 
       {displayed.length > 0 && (
-        <Card title={`${filter === "high-risk-only" ? "High-risk " : ""}Disagreements (showing ${displayed.length})`}>
+        <Card title={`${filter === "high" ? "High-risk " : ""}Disagreements`} subtitle={`Showing ${Math.min(displayed.length, 50)} of ${displayed.length}`}>
           <div className="overflow-x-auto">
-            <table className="w-full text-xs border-collapse">
+            <table className="w-full text-xs">
               <thead>
-                <tr className="border-b text-left text-slate-500">
-                  <th className="py-2 pr-3">#</th>
-                  <th className="py-2 pr-3">Split</th>
-                  <th className="py-2 pr-3">Teacher</th>
-                  <th className="py-2 pr-3">Student</th>
-                  <th className="py-2 pr-3">High-risk</th>
-                  <th className="py-2 pr-3">Safety flag</th>
-                  <th className="py-2">Details</th>
+                <tr className="border-b border-slate-100 text-left text-slate-500">
+                  {["#", "Split", "Teacher", "Student", "Safety", ""].map(h => (
+                    <th key={h} className="py-2.5 pr-4 font-medium">{h}</th>
+                  ))}
                 </tr>
               </thead>
               <tbody>
-                {displayed.slice(0, 50).map((r) => (
+                {displayed.slice(0, 50).map(r => (
                   <>
-                    <tr
-                      key={r.index}
-                      className="border-b last:border-0 hover:bg-slate-50 cursor-pointer"
-                      onClick={() => setExpanded(expanded === r.index ? null : r.index)}
-                    >
-                      <td className="py-2 pr-3 text-slate-400">{r.index}</td>
-                      <td className="py-2 pr-3">{r.split}</td>
-                      <td className="py-2 pr-3">
-                        <span className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${r.teacherPrediction === "high risk" ? "bg-red-100 text-red-700" : r.teacherPrediction === "mid risk" ? "bg-yellow-100 text-yellow-700" : "bg-green-100 text-green-700"}`}>
-                          {r.teacherPrediction}
-                        </span>
+                    <tr key={r.index} onClick={() => setExpanded(expanded === r.index ? null : r.index)}
+                      className="border-b border-slate-50 last:border-0 hover:bg-slate-50 cursor-pointer transition-colors">
+                      <td className="py-2.5 pr-4 text-slate-400">{r.index}</td>
+                      <td className="py-2.5 pr-4 text-slate-500 capitalize">{r.split}</td>
+                      <td className="py-2.5 pr-4"><RiskBadge label={r.teacherPrediction} /></td>
+                      <td className="py-2.5 pr-4"><RiskBadge label={r.studentPrediction} /></td>
+                      <td className="py-2.5 pr-4">
+                        {r.teacherHighMissedByStudent
+                          ? <span className="badge-high flex items-center gap-1 w-fit"><AlertTriangle size={10} />MISSED</span>
+                          : r.highRiskDisagreement
+                          ? <span className="badge-mid flex items-center gap-1 w-fit"><AlertTriangle size={10} />High-risk</span>
+                          : <span className="text-slate-300">—</span>}
                       </td>
-                      <td className="py-2 pr-3">
-                        <span className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${r.studentPrediction === "high risk" ? "bg-red-100 text-red-700" : r.studentPrediction === "mid risk" ? "bg-yellow-100 text-yellow-700" : "bg-green-100 text-green-700"}`}>
-                          {r.studentPrediction}
-                        </span>
-                      </td>
-                      <td className="py-2 pr-3">
-                        {r.highRiskDisagreement ? (
-                          <AlertTriangle size={14} className="text-red-500" />
-                        ) : (
-                          <CheckCircle size={14} className="text-slate-300" />
-                        )}
-                      </td>
-                      <td className="py-2 pr-3">
-                        {r.teacherHighMissedByStudent ? (
-                          <span className="text-red-600 font-semibold">MISSED</span>
-                        ) : "—"}
-                      </td>
-                      <td className="py-2 text-accent underline text-[10px]">
-                        {expanded === r.index ? "collapse" : "expand"}
+                      <td className="py-2.5 text-accent text-[10px] font-medium">
+                        {expanded === r.index ? "▲ collapse" : "▼ expand"}
                       </td>
                     </tr>
                     {expanded === r.index && (
-                      <tr key={`${r.index}-detail`} className="bg-slate-50">
-                        <td colSpan={7} className="px-4 py-3">
+                      <tr key={`${r.index}-d`} className="bg-slate-50">
+                        <td colSpan={6} className="px-4 py-4">
                           <div className="grid sm:grid-cols-3 gap-4 text-xs">
                             <div>
-                              <p className="font-medium text-slate-600 mb-1">Features</p>
+                              <p className="font-semibold text-slate-600 mb-2">Feature values</p>
                               {Object.entries(r.features).map(([k, v]) => (
-                                <div key={k} className="flex justify-between">
-                                  <span className="text-slate-500">{FEAT_LABELS[k] ?? k}</span>
-                                  <span>{typeof v === "number" ? v.toFixed(1) : String(v)}</span>
+                                <div key={k} className="flex justify-between py-0.5">
+                                  <span className="text-slate-500">{(FEAT as Record<string, string>)[k] ?? k}</span>
+                                  <span className="font-medium">{typeof v === "number" ? v.toFixed(1) : String(v)}</span>
                                 </div>
                               ))}
                             </div>
                             <div>
-                              <p className="font-medium text-slate-600 mb-1">Teacher probabilities</p>
-                              {r.teacherProbabilities
-                                ? Object.entries(r.teacherProbabilities).map(([cls, prob]) => (
-                                    <div key={cls} className="flex justify-between">
-                                      <span className="text-slate-500">{cls}</span>
-                                      <span>{(+(prob ?? 0) * 100).toFixed(1)}%</span>
-                                    </div>
-                                  ))
-                                : <span className="text-slate-400">—</span>}
+                              <p className="font-semibold text-slate-600 mb-2">Teacher probabilities</p>
+                              {r.teacherProbabilities ? Object.entries(r.teacherProbabilities).map(([cls, prob]) => (
+                                <div key={cls} className="flex items-center gap-2 py-0.5">
+                                  <span className="text-slate-500 w-20">{cls}</span>
+                                  <div className="flex-1 h-1.5 bg-slate-200 rounded-full"><div className="h-full bg-accent rounded-full" style={{ width: `${+(prob ?? 0) * 100}%` }} /></div>
+                                  <span className="text-slate-600 w-8 text-right">{(+(prob ?? 0) * 100).toFixed(0)}%</span>
+                                </div>
+                              )) : <span className="text-slate-400">—</span>}
                             </div>
                             <div>
-                              <p className="font-medium text-slate-600 mb-1">Fired rules</p>
-                              {r.firedRules.length === 0
-                                ? <span className="text-slate-400">None fired</span>
-                                : r.firedRules.map((fr) => (
-                                    <div key={fr.id}>
-                                      <span className="font-mono">{fr.id}</span> → {fr.consequent}{" "}
-                                      <span className="text-slate-400">({(fr.activation * 100).toFixed(0)}%)</span>
-                                    </div>
-                                  ))}
+                              <p className="font-semibold text-slate-600 mb-2">Fired rules</p>
+                              {r.firedRules.length === 0 ? <span className="text-slate-400">None fired</span>
+                                : r.firedRules.map(fr => (
+                                  <div key={fr.id} className="flex items-center gap-2 py-0.5">
+                                    <span className="font-mono text-slate-400">{fr.id}</span>
+                                    <span className="text-slate-600">→ {fr.consequent}</span>
+                                    <span className="text-slate-400 ml-auto">{(fr.activation * 100).toFixed(0)}%</span>
+                                  </div>
+                                ))}
                             </div>
                           </div>
                         </td>
@@ -227,9 +179,6 @@ export default function DisagreementsPage() {
                 ))}
               </tbody>
             </table>
-            {displayed.length > 50 && (
-              <p className="text-xs text-slate-400 mt-2">Showing first 50 of {displayed.length}.</p>
-            )}
           </div>
         </Card>
       )}
