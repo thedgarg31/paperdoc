@@ -35,7 +35,7 @@ This deploys 3 services + a MongoDB database to Render's free tier, giving you p
 1. In Render dashboard → **New +** → **Web Service**
 2. Connect your GitHub repo: `thedgarg31/paperdoc`
 3. Configure:
-   - **Name:** `paperdoc-ml`
+   - **Name:** `paperdoc-mh-ml`
    - **Root Directory:** `ml-service`
    - **Runtime:** `Python 3`
    - **Build Command:** `pip install -r requirements.txt`
@@ -48,7 +48,9 @@ This deploys 3 services + a MongoDB database to Render's free tier, giving you p
    | `PAPERDOC_ARTIFACTS_DIR` | `/opt/render/project/src/artifacts` |
 5. Click **Create Web Service**
 6. Wait for it to deploy (2–3 minutes)
-7. **Copy the URL** — looks like `https://paperdoc-ml.onrender.com`
+7. **Copy the URL** — looks like `https://paperdoc-mh-ml.onrender.com`
+
+> ⚠️ Do **not** name services just `paperdoc` — that subdomain is already taken by an unrelated PDF-API demo where every button is `href="#"` (dead links).
 
 ---
 
@@ -57,7 +59,7 @@ This deploys 3 services + a MongoDB database to Render's free tier, giving you p
 1. **New +** → **Web Service**
 2. Connect same GitHub repo: `thedgarg31/paperdoc`
 3. Configure:
-   - **Name:** `paperdoc-api`
+   - **Name:** `paperdoc-mh-api`
    - **Root Directory:** `backend`
    - **Runtime:** `Node`
    - **Build Command:** `npm install && npm run build`
@@ -69,11 +71,11 @@ This deploys 3 services + a MongoDB database to Render's free tier, giving you p
    | `NODE_ENV` | `production` |
    | `PORT` | `10000` |
    | `MONGODB_URI` | `mongodb+srv://paperdoc:PASSWORD@cluster0.xxxxx.mongodb.net/paperdoc` |
-   | `ML_SERVICE_URL` | `https://paperdoc-ml.onrender.com` |
-   | `CORS_ORIGIN` | `https://paperdoc.onrender.com` |
+   | `ML_SERVICE_URL` | `https://paperdoc-mh-ml.onrender.com` |
+   | `CORS_ORIGIN` | `https://paperdoc-mh.onrender.com` |
 5. Click **Create Web Service**
 6. Wait for it to deploy (2–3 minutes)
-7. **Copy the URL** — looks like `https://paperdoc-api.onrender.com`
+7. **Copy the URL** — looks like `https://paperdoc-mh-api.onrender.com`
 
 ---
 
@@ -82,17 +84,18 @@ This deploys 3 services + a MongoDB database to Render's free tier, giving you p
 1. **New +** → **Static Site**
 2. Connect same GitHub repo: `thedgarg31/paperdoc`
 3. Configure:
-   - **Name:** `paperdoc`
+   - **Name:** `paperdoc-mh`  ← must be unique; `paperdoc` is already taken
    - **Root Directory:** `frontend`
    - **Build Command:** `npm install && npm run build`
    - **Publish Directory:** `dist`
-4. Under **Environment Variables**, add:
+4. Under **Redirects/Rewrites**, add a rewrite: Source `/*` → Destination `/index.html` (Rewrite)
+5. Under **Environment Variables**, add:
    | Key | Value |
    |-----|-------|
-   | `VITE_API_BASE_URL` | `https://paperdoc-api.onrender.com/api/v1` |
-5. Click **Create Static Site**
-6. Wait for it to deploy (2–3 minutes)
-7. Your **public URL**: `https://paperdoc.onrender.com`
+   | `VITE_API_BASE_URL` | `https://paperdoc-mh-api.onrender.com/api/v1` |
+6. Click **Create Static Site**
+7. Wait for it to deploy (2–3 minutes)
+8. Your **public URL**: `https://paperdoc-mh.onrender.com`
 
 ---
 
@@ -100,7 +103,7 @@ This deploys 3 services + a MongoDB database to Render's free tier, giving you p
 
 After the frontend deploys, go back to the **paperdoc-api** service:
 1. **Environment** tab
-2. Update `CORS_ORIGIN` to the exact frontend URL (e.g. `https://paperdoc.onrender.com`)
+2. Update `CORS_ORIGIN` to the exact frontend URL (e.g. `https://paperdoc-mh.onrender.com`)
 3. Click **Save Changes** — the service restarts automatically
 
 ---
@@ -109,9 +112,11 @@ After the frontend deploys, go back to the **paperdoc-api** service:
 
 | Service | URL |
 |---------|-----|
-| **Frontend (app)** | `https://paperdoc.onrender.com` |
-| Backend API | `https://paperdoc-api.onrender.com/api/v1/health` |
-| ML service | `https://paperdoc-ml.onrender.com/health` |
+| **Frontend (app)** | `https://paperdoc-mh.onrender.com` |
+| Backend API | `https://paperdoc-mh-api.onrender.com/api/v1/health` |
+| ML service | `https://paperdoc-mh-ml.onrender.com/health` |
+
+> `https://paperdoc.onrender.com` is **not** this project — it is an unrelated Next.js PDF marketing page with non-working `#` links.
 
 ---
 
@@ -135,11 +140,11 @@ Every `git push origin main` automatically redeploys all three services. No manu
 
 ```bash
 # Check ML service
-curl https://paperdoc-ml.onrender.com/health
+curl https://paperdoc-mh-ml.onrender.com/health
 
 # Check backend
-curl https://paperdoc-api.onrender.com/api/v1/health/ready
+curl https://paperdoc-mh-api.onrender.com/api/v1/health/ready
 
-# Frontend — just open in browser
-https://paperdoc.onrender.com
+# Frontend — open in browser
+https://paperdoc-mh.onrender.com
 ```

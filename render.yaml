@@ -1,7 +1,7 @@
 services:
   # ─── ML Service (Python / FastAPI) ─────────────────────────────────────────
   - type: web
-    name: paperdoc-ml
+    name: paperdoc-mh-ml
     runtime: python
     rootDir: ml-service
     buildCommand: pip install -r requirements.txt
@@ -17,7 +17,7 @@ services:
 
   # ─── Backend API (Node / Express) ──────────────────────────────────────────
   - type: web
-    name: paperdoc-api
+    name: paperdoc-mh-api
     runtime: node
     rootDir: backend
     buildCommand: npm install && npm run build
@@ -29,15 +29,17 @@ services:
       - key: PORT
         value: "10000"
       - key: MONGODB_URI
-        sync: false          # set manually in Render dashboard
+        sync: false
       - key: ML_SERVICE_URL
-        sync: false          # set manually after ml service deploys
+        sync: false
       - key: CORS_ORIGIN
-        sync: false          # set manually after frontend deploys
+        sync: false
 
   # ─── Frontend (React static site) ──────────────────────────────────────────
+  # NOTE: the bare name "paperdoc" is already taken on Render by an unrelated
+  # PDF demo at https://paperdoc.onrender.com — use paperdoc-mh instead.
   - type: web
-    name: paperdoc
+    name: paperdoc-mh
     runtime: static
     rootDir: frontend
     buildCommand: npm install && npm run build
@@ -47,6 +49,10 @@ services:
       - type: rewrite
         source: /*
         destination: /index.html
+    headers:
+      - path: /*
+        name: Cache-Control
+        value: public, max-age=0, must-revalidate
     envVars:
       - key: VITE_API_BASE_URL
-        sync: false          # set manually after API deploys
+        sync: false

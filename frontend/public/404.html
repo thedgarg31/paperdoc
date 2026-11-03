@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PaperDoc</title>
+    <script>
+      // GitHub Pages / static hosts: keep the deep URL and boot the SPA from index assets.
+      // After Vite build, CI/deploy should overwrite this file with dist/index.html.
+      (function () {
+        var path = location.pathname;
+        var m = path.match(/^(\/[^/]+)/);
+        var base = m ? m[1] : "";
+        var rest = path.slice(base.length) || "/";
+        sessionStorage.setItem("paperdoc-redirect", rest + location.search + location.hash);
+        location.replace(base + "/");
+      })();
+    </script>
+  </head>
+  <body></body>
+</html>
