@@ -3,7 +3,14 @@ import { createApp } from "./app.js";
 import { env } from "./config/env.js";
 
 async function main() {
-  await mongoose.connect(env.mongoUri);
+  try {
+    await mongoose.connect(env.mongoUri, { serverSelectionTimeoutMS: 8_000 });
+    console.log("MongoDB connected");
+  } catch (err) {
+    // Fuzzy/ML proxy routes still work without Mongo; persistence endpoints will fail.
+    console.warn("MongoDB unavailable — starting API without persistence:", (err as Error).message);
+  }
+
   const app = createApp();
   app.listen(env.port, () => {
     console.log(`PaperDoc API listening on ${env.port}`);
@@ -14,3 +21,4 @@ main().catch((err) => {
   console.error(err);
   process.exit(1);
 });
+
