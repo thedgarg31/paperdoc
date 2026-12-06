@@ -6,6 +6,8 @@
 
 ## Live demo
 
+> **Note:** the demo runs on Render's free tier. The API and ML services sleep when idle and can take about a minute to wake, and may be unavailable. If "Train Teacher" or other actions show "Failed to fetch", wait and retry, or run it locally (see Installation).
+
 | | URL |
 |-|-----|
 | **App (open this)** | https://paperdoc-mh.onrender.com |
